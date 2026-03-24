@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Land Buy Right — Automation Roadmap</title>
+<style>
+  :root {
+    --obsidian: #1a1a2e;
+    --deep: #16213e;
+    --accent: #e94560;
+    --accent-light: #ff6b81;
+    --gold: #f5a623;
+    --green: #27ae60;
+    --green-light: #2ecc71;
+    --blue: #3498db;
+    --text: #e8e8e8;
+    --text-dim: #a0a0b0;
+    --card-bg: #1e2a3a;
+    --card-border: #2a3a4a;
+    --surface: #0f1923;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--surface);
+    color: var(--text);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* ─── PASSWORD GATE ─── */
+  #gate-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    z-index: 9999;
+    background: var(--surface);
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    transition: opacity 0.4s ease;
+  }
+  #gate-overlay.hidden {
+    opacity: 0; pointer-events: none;
+  }
+  .gate-logo {
+    font-size: 1.4rem; font-weight: 700; margin-bottom: 0.5rem;
+    letter-spacing: 0.5px;
+  }
+  .gate-logo span { color: var(--accent); }
+  .gate-subtitle {
+    font-size: 0.9rem; color: var(--text-dim); margin-bottom: 2rem;
+  }
+  .gate-box {
+    background: var(--card-bg); border: 1px solid var(--card-border);
+    border-radius: 16px; padding: 2.5rem; width: 90%; max-width: 380px;
+    text-align: center;
+  }
+  .gate-box h2 {
+    font-size: 1.2rem; font-weight: 700; margin-bottom: 0.4rem;
+  }
+  .gate-box p {
+    font-size: 0.85rem; color: var(--text-dim); margin-bottom: 1.5rem;
+  }
+  .gate-input-wrap {
+    position: relative; margin-bottom: 1rem;
+  }
+  .gate-input-wrap input {
+    width: 100%; padding: 0.9rem 1.2rem; border-radius: 10px;
+    border: 1px solid var(--card-border); background: var(--surface);
+    color: var(--text); font-size: 1rem; font-weight: 500;
+    transition: border-color 0.2s;
+  }
+  .gate-input-wrap input:focus {
+    outline: none; border-color: var(--accent);
+  }
+  .gate-btn {
+    width: 100%; padding: 0.9rem; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), #c0392b);
+    color: white; font-weight: 700; font-size: 1rem;
+    border: none; cursor: pointer; transition: all 0.2s;
+    box-shadow: 0 4px 15px rgba(233,69,96,0.25);
+  }
+  .gate-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(233,69,96,0.35);
+  }
+  .gate-error {
+    color: var(--accent); font-size: 0.82rem; margin-top: 0.8rem;
+    min-height: 1.2em; transition: opacity 0.2s;
+  }
+  .gate-footer {
+    font-size: 0.75rem; color: var(--text-dim); margin-top: 2rem; opacity: 0.5;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-6px); }
+    40%, 80% { transform: translateX(6px); }
+  }
+  .shake { animation: shake 0.4s ease; }
+
+  /* Main content hidden until authenticated */
+  #main-content { display: none; }
+  #main-content.visible { display: block; }
+
+  /* ─── NAV ─── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(15, 25, 35, 0.95);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--card-border);
+    padding: 0.8rem 2rem;
+    display: flex; justify-content: space-between; align-items: center;
+    transition: transform 0.3s;
+  }
+  nav .logo { font-weight: 700; font-size: 1.1rem; color: var(--text); letter-spacing: 0.5px; }
+  nav .logo span { color: var(--accent); }
+  nav .nav-links { display: flex; gap: 1.5rem; }
+  nav .nav-links a {
+    color: var(--text-dim); text-decoration: none; font-size: 0.85rem;
+    font-weight: 500; transition: color 0.2s;
+  }
+  nav .nav-links a:hover { color: var(--text); }
+
+  /* ─── HERO ─── */
+  .hero {
+    min-height: 100vh; display: flex; flex-direction: column;
+    justify-content: center; align-items: center; text-align: center;
+    padding: 6rem 2rem 4rem; position: relative;
+    background: radial-gradient(ellipse at 50% 20%, rgba(233,69,96,0.08), transparent 60%),
+                radial-gradient(ellipse at 80% 80%, rgba(52,152,219,0.06), transparent 50%);
+  }
+  .hero-badge {
+    display: inline-block; padding: 0.4rem 1rem; border-radius: 50px;
+    background: rgba(233,69,96,0.12); border: 1px solid rgba(233,69,96,0.25);
+    color: var(--accent-light); font-size: 0.8rem; font-weight: 600;
+    letter-spacing: 1px; text-transform: uppercase; margin-bottom: 1.5rem;
+  }
+  .hero h1 {
+    font-size: clamp(2.2rem, 5vw, 3.8rem); font-weight: 800;
+    line-height: 1.15; max-width: 800px; margin-bottom: 1.2rem;
+  }
+  .hero h1 .highlight { color: var(--accent); }
+  .hero .subtitle {
+    font-size: clamp(1rem, 2vw, 1.25rem); color: var(--text-dim);
+    max-width: 620px; margin-bottom: 2.5rem; line-height: 1.7;
+  }
+  .hero-stats {
+    display: flex; gap: 3rem; flex-wrap: wrap; justify-content: center;
+    margin-bottom: 3rem;
+  }
+  .hero-stat { text-align: center; }
+  .hero-stat .num {
+    font-size: 2.4rem; font-weight: 800; color: var(--gold);
+    line-height: 1;
+  }
+  .hero-stat .label { font-size: 0.8rem; color: var(--text-dim); margin-top: 0.3rem; }
+
+  .scroll-hint {
+    position: absolute; bottom: 2rem; left: 50%;
+    transform: translateX(-50%); animation: bounce 2s infinite;
+    color: var(--text-dim); font-size: 0.8rem; text-align: center;
+  }
+  .scroll-hint .arrow { font-size: 1.4rem; display: block; margin-top: 0.3rem; }
+  @keyframes bounce {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(8px); }
+  }
+
+  /* ─── SECTIONS ─── */
+  section { padding: 5rem 2rem; max-width: 1100px; margin: 0 auto; }
+  .section-label {
+    font-size: 0.75rem; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--accent); font-weight: 700; margin-bottom: 0.8rem;
+  }
+  section h2 {
+    font-size: clamp(1.8rem, 3vw, 2.6rem); font-weight: 700;
+    margin-bottom: 1rem; line-height: 1.2;
+  }
+  section .section-desc {
+    color: var(--text-dim); font-size: 1.05rem; max-width: 700px;
+    margin-bottom: 3rem; line-height: 1.7;
+  }
+
+  /* ─── BEFORE / AFTER ─── */
+  .compare-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;
+    margin-bottom: 2rem;
+  }
+  @media (max-width: 700px) { .compare-grid { grid-template-columns: 1fr; } }
+
+  .compare-card {
+    background: var(--card-bg); border: 1px solid var(--card-border);
+    border-radius: 16px; padding: 2rem; position: relative; overflow: hidden;
+  }
+  .compare-card.before { border-top: 3px solid #e74c3c; }
+  .compare-card.after { border-top: 3px solid var(--green); }
+  .compare-card .tag {
+    display: inline-block; padding: 0.25rem 0.8rem; border-radius: 50px;
+    font-size: 0.7rem; font-weight: 700; letter-spacing: 1px;
+    text-transform: uppercase; margin-bottom: 1.2rem;
+  }
+  .compare-card.before .tag { background: rgba(231,76,60,0.15); color: #e74c3c; }
+  .compare-card.after .tag { background: rgba(46,204,113,0.15); color: var(--green-light); }
+  .compare-card h3 { font-size: 1.2rem; margin-bottom: 1rem; }
+  .compare-item {
+    display: flex; align-items: flex-start; gap: 0.7rem;
+    margin-bottom: 0.8rem; font-size: 0.92rem; color: var(--text-dim);
+  }
+  .compare-item .icon { flex-shrink: 0; font-size: 1rem; margin-top: 2px; }
+  .compare-card.before .icon { color: #e74c3c; }
+  .compare-card.after .icon { color: var(--green-light); }
+
+  /* ─── QUOTE ─── */
+  .quote-block {
+    background: linear-gradient(135deg, rgba(233,69,96,0.06), rgba(52,152,219,0.04));
+    border-left: 3px solid var(--accent);
+    border-radius: 0 12px 12px 0;
+    padding: 1.5rem 2rem; margin: 2.5rem 0;
+    font-style: italic; color: var(--text-dim);
+    font-size: 1.05rem; line-height: 1.7;
+  }
+  .quote-block .attribution {
+    font-style: normal; font-size: 0.8rem; margin-top: 0.6rem;
+    color: var(--text-dim); opacity: 0.7;
+  }
+
+  /* ─── ZONE CARDS ─── */
+  .zone-grid { display: flex; flex-direction: column; gap: 1.5rem; }
+
+  .zone-card {
+    background: var(--card-bg); border: 1px solid var(--card-border);
+    border-radius: 16px; overflow: hidden; transition: all 0.3s;
+    cursor: pointer;
+  }
+  .zone-card:hover { border-color: rgba(233,69,96,0.3); }
+  .zone-card.open { border-color: rgba(233,69,96,0.4); }
+
+  .zone-header {
+    display: flex; align-items: center; gap: 1rem;
+    padding: 1.5rem 2rem; user-select: none;
+  }
+  .zone-number {
+    width: 44px; height: 44px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 1.1rem; flex-shrink: 0;
+  }
+  .zone-card[data-phase="1"] .zone-number { background: rgba(233,69,96,0.15); color: var(--accent-light); }
+  .zone-card[data-phase="2"] .zone-number { background: rgba(245,166,35,0.15); color: var(--gold); }
+  .zone-card[data-phase="3"] .zone-number { background: rgba(52,152,219,0.15); color: var(--blue); }
+
+  .zone-title-area { flex: 1; }
+  .zone-title-area h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.15rem; }
+  .zone-title-area .zone-subtitle { font-size: 0.82rem; color: var(--text-dim); }
+
+  .zone-phase-tag {
+    padding: 0.2rem 0.7rem; border-radius: 50px;
+    font-size: 0.65rem; font-weight: 700; letter-spacing: 0.5px;
+    text-transform: uppercase; flex-shrink: 0;
+  }
+  .zone-card[data-phase="1"] .zone-phase-tag { background: rgba(233,69,96,0.12); color: var(--accent-light); }
+  .zone-card[data-phase="2"] .zone-phase-tag { background: rgba(245,166,35,0.12); color: var(--gold); }
+  .zone-card[data-phase="3"] .zone-phase-tag { background: rgba(52,152,219,0.12); color: var(--blue); }
+
+  .zone-expand { color: var(--text-dim); font-size: 1.2rem; transition: transform 0.3s; flex-shrink: 0; }
+  .zone-card.open .zone-expand { transform: rotate(180deg); }
+
+  .zone-body {
+    max-height: 0; overflow: hidden; transition: max-height 0.4s ease;
+  }
+  .zone-card.open .zone-body { max-height: 1200px; }
+
+  .zone-content {
+    padding: 0 2rem 2rem; border-top: 1px solid var(--card-border);
+  }
+  .zone-content .zone-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;
+    margin-top: 1.5rem;
+  }
+  @media (max-width: 700px) { .zone-content .zone-row { grid-template-columns: 1fr; } }
+
+  .zone-col h4 {
+    font-size: 0.75rem; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 0.8rem; font-weight: 700;
+  }
+  .zone-col p { font-size: 0.9rem; color: var(--text-dim); line-height: 1.7; }
+
+  .zone-metric {
+    display: flex; align-items: baseline; gap: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+  .zone-metric .val {
+    font-size: 1.5rem; font-weight: 800;
+  }
+  .zone-metric .val.red { color: #e74c3c; }
+  .zone-metric .val.green { color: var(--green-light); }
+  .zone-metric .val.gold { color: var(--gold); }
+  .zone-metric .desc { font-size: 0.85rem; color: var(--text-dim); }
+
+  .zone-quote {
+    background: rgba(233,69,96,0.05); border-radius: 8px;
+    padding: 0.8rem 1rem; margin-top: 1rem; font-style: italic;
+    font-size: 0.88rem; color: var(--text-dim); border-left: 2px solid var(--accent);
+  }
+
+  /* ─── TIMELINE ─── */
+  .timeline { position: relative; padding-left: 2.5rem; margin-top: 2rem; }
+  .timeline::before {
+    content: ''; position: absolute; left: 0.9rem; top: 0; bottom: 0;
+    width: 2px; background: linear-gradient(var(--accent), var(--gold), var(--blue));
+  }
+  .timeline-item { position: relative; margin-bottom: 2.5rem; }
+  .timeline-dot {
+    position: absolute; left: -2.1rem; top: 0.3rem;
+    width: 16px; height: 16px; border-radius: 50%; border: 3px solid;
+  }
+  .timeline-item[data-phase="1"] .timeline-dot { border-color: var(--accent); background: rgba(233,69,96,0.3); }
+  .timeline-item[data-phase="2"] .timeline-dot { border-color: var(--gold); background: rgba(245,166,35,0.3); }
+  .timeline-item[data-phase="3"] .timeline-dot { border-color: var(--blue); background: rgba(52,152,219,0.3); }
+
+  .timeline-item h4 { font-size: 1rem; margin-bottom: 0.3rem; }
+  .timeline-item .timeline-meta { font-size: 0.82rem; color: var(--text-dim); margin-bottom: 0.5rem; }
+  .timeline-item .timeline-zones {
+    display: flex; gap: 0.5rem; flex-wrap: wrap;
+  }
+  .timeline-item .tz {
+    padding: 0.2rem 0.6rem; border-radius: 6px; font-size: 0.72rem;
+    font-weight: 600; background: rgba(255,255,255,0.06); color: var(--text-dim);
+  }
+
+  /* ─── ROI CALCULATOR ─── */
+  .roi-section {
+    background: var(--card-bg); border: 1px solid var(--card-border);
+    border-radius: 20px; padding: 3rem;
+    background-image: radial-gradient(ellipse at 20% 50%, rgba(39,174,96,0.06), transparent 60%);
+  }
+  .roi-section h2 { margin-bottom: 0.5rem; }
+  .roi-section .section-desc { margin-bottom: 2rem; }
+
+  .roi-inputs {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;
+    margin-bottom: 2.5rem;
+  }
+  @media (max-width: 700px) { .roi-inputs { grid-template-columns: 1fr; } }
+
+  .roi-input-group label {
+    display: block; font-size: 0.8rem; color: var(--text-dim);
+    margin-bottom: 0.4rem; font-weight: 600;
+  }
+  .roi-input-group input {
+    width: 100%; padding: 0.8rem 1rem; border-radius: 10px;
+    border: 1px solid var(--card-border); background: var(--surface);
+    color: var(--text); font-size: 1.1rem; font-weight: 600;
+    transition: border-color 0.2s;
+  }
+  .roi-input-group input:focus {
+    outline: none; border-color: var(--green);
+  }
+  .roi-input-group .hint { font-size: 0.72rem; color: var(--text-dim); margin-top: 0.3rem; opacity: 0.7; }
+
+  /* ─── ROI LANES ─── */
+  .roi-lanes { display: flex; flex-direction: column; gap: 1.5rem; margin-bottom: 2.5rem; }
+  .roi-lane {
+    background: rgba(255,255,255,0.02); border: 1px solid var(--card-border);
+    border-radius: 14px; padding: 1.8rem 2rem; position: relative; overflow: hidden;
+  }
+  .roi-lane::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+  }
+  .roi-lane.protect::before { background: var(--accent); }
+  .roi-lane.unlock::before { background: var(--gold); }
+  .roi-lane.edge::before { background: var(--green); }
+
+  .roi-lane-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;
+  }
+  .roi-lane-title { font-size: 0.72rem; letter-spacing: 1.5px; text-transform: uppercase; font-weight: 700; }
+  .roi-lane.protect .roi-lane-title { color: var(--accent-light); }
+  .roi-lane.unlock .roi-lane-title { color: var(--gold); }
+  .roi-lane.edge .roi-lane-title { color: var(--green-light); }
+
+  .roi-lane-value { font-size: 1.8rem; font-weight: 800; }
+  .roi-lane.protect .roi-lane-value { color: var(--accent-light); }
+  .roi-lane.unlock .roi-lane-value { color: var(--gold); }
+  .roi-lane.edge .roi-lane-value { color: var(--green-light); }
+
+  .roi-lane-chain {
+    display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;
+  }
+  .roi-chain-step {
+    background: rgba(255,255,255,0.05); border-radius: 8px;
+    padding: 0.4rem 0.8rem; font-size: 0.82rem; color: var(--text-dim);
+  }
+  .roi-chain-step .chain-val { font-weight: 700; color: var(--text); }
+  .roi-chain-arrow { color: var(--text-dim); font-size: 0.9rem; opacity: 0.5; }
+
+  .roi-lane-desc {
+    font-size: 0.85rem; color: var(--text-dim); margin-top: 0.8rem; line-height: 1.6;
+  }
+
+  /* ─── ROI TOTAL ─── */
+  .roi-total {
+    background: linear-gradient(135deg, rgba(39,174,96,0.1), rgba(46,204,113,0.04));
+    border: 1px solid rgba(39,174,96,0.25); border-radius: 16px;
+    padding: 2rem; text-align: center;
+  }
+  .roi-total-label {
+    font-size: 0.75rem; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--green-light); font-weight: 700; margin-bottom: 0.5rem;
+  }
+  .roi-total-value { font-size: 2.8rem; font-weight: 800; color: var(--green-light); line-height: 1; }
+  .roi-total-sub { font-size: 0.9rem; color: var(--text-dim); margin-top: 0.5rem; }
+  .roi-total-multiplier {
+    display: inline-block; margin-top: 1rem; padding: 0.4rem 1.2rem;
+    border-radius: 50px; background: rgba(46,204,113,0.12);
+    font-size: 0.85rem; font-weight: 700; color: var(--green-light);
+  }
+
+  /* ─── ARCHITECTURE ─── */
+  .arch-visual {
+    display: flex; flex-direction: column; gap: 1px;
+    margin-top: 2rem;
+  }
+  .arch-layer {
+    padding: 1.8rem 2rem; border-radius: 16px; position: relative;
+  }
+  .arch-layer.jay {
+    background: linear-gradient(135deg, rgba(39,174,96,0.12), rgba(46,204,113,0.06));
+    border: 1px solid rgba(39,174,96,0.25);
+  }
+  .arch-layer.n8n {
+    background: linear-gradient(135deg, rgba(233,69,96,0.1), rgba(245,166,35,0.06));
+    border: 1px solid rgba(233,69,96,0.2);
+    margin-top: 0.5rem;
+  }
+  .arch-layer.apis {
+    background: linear-gradient(135deg, rgba(52,152,219,0.1), rgba(52,152,219,0.04));
+    border: 1px solid rgba(52,152,219,0.2);
+    margin-top: 0.5rem;
+  }
+  .arch-layer .layer-label {
+    font-size: 0.7rem; letter-spacing: 1.5px; text-transform: uppercase;
+    font-weight: 700; margin-bottom: 0.6rem;
+  }
+  .arch-layer.jay .layer-label { color: var(--green-light); }
+  .arch-layer.n8n .layer-label { color: var(--accent-light); }
+  .arch-layer.apis .layer-label { color: var(--blue); }
+  .arch-layer h3 { font-size: 1.15rem; margin-bottom: 0.8rem; }
+  .arch-tags { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .arch-tags .at {
+    padding: 0.3rem 0.8rem; border-radius: 8px; font-size: 0.78rem;
+    font-weight: 500; background: rgba(255,255,255,0.06); color: var(--text-dim);
+  }
+  .arch-connector {
+    display: flex; justify-content: center; padding: 0.3rem 0;
+    color: var(--text-dim); font-size: 1.2rem;
+  }
+
+  /* ─── CTA ─── */
+  .cta-section {
+    text-align: center; padding: 5rem 2rem; max-width: 700px; margin: 0 auto;
+  }
+  .cta-section h2 {
+    font-size: clamp(1.6rem, 3vw, 2.2rem); margin-bottom: 1rem;
+  }
+  .cta-section p {
+    color: var(--text-dim); font-size: 1.05rem; line-height: 1.7;
+    margin-bottom: 2rem;
+  }
+  .cta-btn {
+    display: inline-block; padding: 1rem 2.5rem; border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent), #c0392b);
+    color: white; text-decoration: none; font-weight: 700;
+    font-size: 1.05rem; transition: all 0.3s; border: none; cursor: pointer;
+    box-shadow: 0 4px 20px rgba(233,69,96,0.25);
+  }
+  .cta-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(233,69,96,0.35);
+  }
+  .cta-note { font-size: 0.8rem; color: var(--text-dim); margin-top: 1rem; opacity: 0.6; }
+
+  /* ─── FOOTER ─── */
+  footer {
+    text-align: center; padding: 2rem; border-top: 1px solid var(--card-border);
+    font-size: 0.8rem; color: var(--text-dim);
+  }
+
+  /* ─── FADE IN ─── */
+  .fade-in {
+    opacity: 0; transform: translateY(30px);
+    transition: opacity 0.6s, transform 0.6s;
+  }
+  .fade-in.visible { opacity: 1; transform: translateY(0); }
+
+  /* ─── PARTNERSHIP PILLARS ─── */
+  .pillars-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.2rem;
+    margin-bottom: 2.5rem;
+  }
+  @media (max-width: 700px) { .pillars-grid { grid-template-columns: 1fr; } }
+  .pillar {
+    background: var(--card-bg); border: 1px solid var(--card-border);
+    border-radius: 14px; padding: 1.6rem; position: relative;
+    transition: border-color 0.2s;
+  }
+  .pillar:hover { border-color: rgba(233,69,96,0.25); }
+  .pillar .pillar-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem; margin-bottom: 0.8rem;
+  }
+  .pillar:nth-child(1) .pillar-icon { background: rgba(233,69,96,0.12); }
+  .pillar:nth-child(2) .pillar-icon { background: rgba(245,166,35,0.12); }
+  .pillar:nth-child(3) .pillar-icon { background: rgba(52,152,219,0.12); }
+  .pillar:nth-child(4) .pillar-icon { background: rgba(46,204,113,0.12); }
+  .pillar:nth-child(5) .pillar-icon { background: rgba(155,89,182,0.12); }
+  .pillar h4 { font-size: 1rem; font-weight: 700; margin-bottom: 0.5rem; }
+  .pillar p { font-size: 0.85rem; color: var(--text-dim); line-height: 1.6; }
+  .pillar .pillar-items { list-style: none; padding: 0; margin: 0; }
+  .pillar .pillar-items li {
+    font-size: 0.82rem; color: var(--text-dim); line-height: 1.6;
+    padding: 0.15rem 0; padding-left: 1rem; position: relative;
+  }
+  .pillar .pillar-items li::before {
+    content: ''; position: absolute; left: 0; top: 0.55rem;
+    width: 5px; height: 5px; border-radius: 50%; background: var(--text-dim); opacity: 0.4;
+  }
+
+  /* ─── KPI TABLE ─── */
+  .kpi-table-wrap {
+    overflow-x: auto; margin-top: 2rem; border-radius: 14px;
+    border: 1px solid var(--card-border);
+  }
+  .kpi-table {
+    width: 100%; border-collapse: collapse; font-size: 0.85rem;
+    background: var(--card-bg);
+  }
+  .kpi-table thead th {
+    background: rgba(233,69,96,0.08); padding: 0.8rem 1rem;
+    text-align: left; font-size: 0.7rem; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--accent-light); font-weight: 700;
+    border-bottom: 1px solid var(--card-border);
+  }
+  .kpi-table tbody td {
+    padding: 0.7rem 1rem; border-bottom: 1px solid rgba(255,255,255,0.04);
+    color: var(--text-dim); vertical-align: top;
+  }
+  .kpi-table tbody tr:last-child td { border-bottom: none; }
+  .kpi-table tbody tr:hover { background: rgba(255,255,255,0.02); }
+  .kpi-table .zone-label {
+    font-weight: 700; color: var(--text); white-space: nowrap; font-size: 0.82rem;
+  }
+  .kpi-table .kpi-list { font-size: 0.8rem; line-height: 1.6; }
+  .kpi-table .kpi-insight { font-size: 0.8rem; font-style: italic; color: var(--text-dim); opacity: 0.8; }
+
+  /* ─── PHASE GROUP HEADERS ─── */
+  .phase-group { margin-bottom: 1.5rem; }
+  .phase-group-header {
+    display: flex; align-items: center; gap: 1rem;
+    margin-bottom: 1rem; padding-bottom: 0.8rem;
+    border-bottom: 1px solid var(--card-border);
+  }
+  .phase-group-header .phase-dot {
+    width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0;
+  }
+  .phase-group[data-phase="1"] .phase-dot { background: var(--accent); box-shadow: 0 0 10px rgba(233,69,96,0.4); }
+  .phase-group[data-phase="2"] .phase-dot { background: var(--gold); box-shadow: 0 0 10px rgba(245,166,35,0.4); }
+  .phase-group[data-phase="3"] .phase-dot { background: var(--blue); box-shadow: 0 0 10px rgba(52,152,219,0.4); }
+  .phase-group-header h3 { font-size: 1rem; font-weight: 700; }
+  .phase-group[data-phase="1"] .phase-group-header h3 { color: var(--accent-light); }
+  .phase-group[data-phase="2"] .phase-group-header h3 { color: var(--gold); }
+  .phase-group[data-phase="3"] .phase-group-header h3 { color: var(--blue); }
+  .phase-group-header .phase-timeline {
+    font-size: 0.78rem; color: var(--text-dim); margin-left: auto;
+    font-weight: 500;
+  }
+  .phase-group .zone-grid-inner { display: flex; flex-direction: column; gap: 1rem; }
+
+  /* ─── DIVIDER ─── */
+  .section-divider {
+    width: 60px; height: 3px; border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--gold));
+    margin: 0 auto 4rem;
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══ PASSWORD GATE ═══ -->
+<div id="gate-overlay">
+  <div class="gate-logo"><span>Obsidian</span> Logic</div>
+  <div class="gate-subtitle">Client Portal</div>
+  <div class="gate-box">
+    <h2>Access Required</h2>
+    <p>Enter the password provided in your email to view your automation roadmap.</p>
+    <form onsubmit="return checkPassword()">
+      <div class="gate-input-wrap">
+        <input type="password" id="gate-password" placeholder="Enter password" autocomplete="off" autofocus>
+      </div>
+      <button type="submit" class="gate-btn">View Roadmap</button>
+    </form>
+    <div class="gate-error" id="gate-error"></div>
+  </div>
+  <div class="gate-footer">Prepared for Jay Berkenkamp &middot; Obsidian Logic &middot; March 2026</div>
+</div>
+
+<!-- ═══ MAIN CONTENT (hidden until authenticated) ═══ -->
+<div id="main-content">
+
+<nav>
+  <div class="logo"><span>Obsidian</span> Logic</div>
+  <div class="nav-links">
+    <a href="#today">Today</a>
+    <a href="#zones">7 Zones</a>
+    <a href="#timeline">Roadmap</a>
+    <a href="#roi">ROI</a>
+    <a href="#architecture">How It Works</a>
+    <a href="#partnership">Partnership</a>
+  </div>
+</nav>
+
+<!-- ═══ HERO ═══ -->
+<div class="hero">
+  <div class="hero-badge">Prepared for Jay Berkenkamp</div>
+  <h1>Stop Spinning Plates.<br>Start <span class="highlight">Closing Deals.</span></h1>
+  <p class="subtitle">You're a closer. Every hour you spend copy-pasting data, triaging junk texts, and chasing follow-ups is an hour you're not on the phone turning land into money.</p>
+  <div class="hero-stats">
+    <div class="hero-stat">
+      <div class="num">$30K</div>
+      <div class="label">Avg profit per deal</div>
+    </div>
+    <div class="hero-stat">
+      <div class="num">15+</div>
+      <div class="label">Hours/week on manual work</div>
+    </div>
+    <div class="hero-stat">
+      <div class="num">7</div>
+      <div class="label">Automatable workflows</div>
+    </div>
+  </div>
+  <div class="scroll-hint">
+    See what changes
+    <span class="arrow">&#8595;</span>
+  </div>
+</div>
+
+<!-- ═══ BEFORE / AFTER ═══ -->
+<section id="today">
+  <div class="section-label">The Snapshot</div>
+  <h2>Your Monday vs. Your Future Monday</h2>
+  <p class="section-desc">Same business, same deals, same skill on the phone — but with systems doing the mechanical work instead of you.</p>
+
+  <div class="compare-grid fade-in">
+    <div class="compare-card before">
+      <div class="tag">Today</div>
+      <h3>A Typical Week Right Now</h3>
+      <div class="compare-item"><span class="icon">&#10005;</span><span>Screenshot heat maps from Land Insights, wife transcribes 4-6 hrs</span></div>
+      <div class="compare-item"><span class="icon">&#10005;</span><span>Manually triage hundreds of text responses — 96% are junk</span></div>
+      <div class="compare-item"><span class="icon">&#10005;</span><span>Record calls, upload to ChatGPT, copy-paste notes into CRM</span></div>
+      <div class="compare-item"><span class="icon">&#10005;</span><span>Follow-ups tracked in a day planner because Pebble won't remind you</span></div>
+      <div class="compare-item"><span class="icon">&#10005;</span><span>Comp properties one-by-one: 10-15 min each, manual entry</span></div>
+      <div class="compare-item"><span class="icon">&#10005;</span><span>No one else can run Market Monday — it's all in your head</span></div>
+      <div class="compare-item"><span class="icon">&#10005;</span><span>Reactive: build lists Monday, work them all week, hope you're first</span></div>
+    </div>
+    <div class="compare-card after">
+      <div class="tag">After Automation</div>
+      <h3>A Typical Week With Systems</h3>
+      <div class="compare-item"><span class="icon">&#10003;</span><span>Market data auto-captured and organized — no manual entry</span></div>
+      <div class="compare-item"><span class="icon">&#10003;</span><span>AI pre-qualifies text responses, only serious sellers hit your phone</span></div>
+      <div class="compare-item"><span class="icon">&#10003;</span><span>Calls auto-transcribed, analyzed, and logged to CRM in seconds</span></div>
+      <div class="compare-item"><span class="icon">&#10003;</span><span>Smart follow-up reminders that surface the right lead at the right time</span></div>
+      <div class="compare-item"><span class="icon">&#10003;</span><span>Comp data pulled automatically into your pricing model</span></div>
+      <div class="compare-item"><span class="icon">&#10003;</span><span>SOPs documented — a VA can run Market Monday for you</span></div>
+      <div class="compare-item"><span class="icon">&#10003;</span><span>Proactive alerts: new motivated sellers flagged before competitors see them</span></div>
+    </div>
+  </div>
+
+  <div class="quote-block fade-in">
+    "I spend too much time on the analysis of the deal and not the emotion of the sale. My stated strength is being on the phone."
+    <div class="attribution">— Jay, Deep Dive Call</div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ═══ 7 ZONES ═══ -->
+<section id="zones">
+  <div class="section-label">The 7 Automation Zones</div>
+  <h2>Where Your Time Is Going — And How to Get It Back</h2>
+  <p class="section-desc">Each zone represents a workflow that's currently manual. Click any zone to see the details, the cost of doing nothing, and what changes.</p>
+
+  <div class="zone-grid">
+
+    <!-- ═══ PHASE 1 GROUP ═══ -->
+    <div class="phase-group fade-in" data-phase="1">
+      <div class="phase-group-header">
+        <div class="phase-dot"></div>
+        <h3>Phase 1 — Foundation</h3>
+        <span class="phase-timeline">Weeks 1-3</span>
+      </div>
+      <div class="zone-grid-inner">
+
+        <!-- Zone 2: CRM Follow-Up -->
+        <div class="zone-card" data-phase="1" onclick="toggleZone(this)">
+          <div class="zone-header">
+            <div class="zone-number">2</div>
+            <div class="zone-title-area">
+              <h3>CRM Follow-Up System</h3>
+              <div class="zone-subtitle">Deals falling through the cracks</div>
+            </div>
+            <div class="zone-phase-tag">Highest ROI</div>
+            <div class="zone-expand">&#9660;</div>
+          </div>
+          <div class="zone-body">
+            <div class="zone-content">
+              <div class="zone-row">
+                <div class="zone-col">
+                  <h4>What's happening now</h4>
+                  <p>Pebble's follow-up system doesn't surface overdue tasks, doesn't integrate with your calendar, and won't pop up reminders. You're using a physical day planner as backup — which means leads who say "call me in a month" effectively disappear.</p>
+                  <div class="zone-quote">"The follow-up campaigns are lousy... It doesn't pop up in your calendar or anything like that, which would be super handy."</div>
+                </div>
+                <div class="zone-col">
+                  <h4>The cost</h4>
+                  <div class="zone-metric"><span class="val red">$30K</span><span class="desc">lost per missed deal</span></div>
+                  <div class="zone-metric"><span class="val red">10</span><span class="desc">active leads at any given time</span></div>
+                  <h4 style="margin-top:1rem;">What changes</h4>
+                  <p>A CRM that surfaces overdue tasks daily, integrates with your phone, triggers drip sequences automatically, and makes sure no lead goes quiet without you knowing.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Zone 1: Market Data Capture -->
+        <div class="zone-card" data-phase="1" onclick="toggleZone(this)">
+          <div class="zone-header">
+            <div class="zone-number">1</div>
+            <div class="zone-title-area">
+              <h3>Market Data Capture</h3>
+              <div class="zone-subtitle">The screenshot-to-spreadsheet grind</div>
+            </div>
+            <div class="zone-phase-tag">Quick Win</div>
+            <div class="zone-expand">&#9660;</div>
+          </div>
+          <div class="zone-body">
+            <div class="zone-content">
+              <div class="zone-row">
+                <div class="zone-col">
+                  <h4>What's happening now</h4>
+                  <p>You log into Land Insights, screenshot heat maps and GENIE scores by county, then your wife manually transcribes it all into a Google Sheet — broken down by acreage bands and color-coded. Every single week.</p>
+                  <div class="zone-quote">"I literally printed out the state of Michigan right here with all their KPIs... and we put it all into a different fixture manually. It's just a huge time suck."</div>
+                </div>
+                <div class="zone-col">
+                  <h4>The cost</h4>
+                  <div class="zone-metric"><span class="val red">4-6</span><span class="desc">hours/week of your wife's time</span></div>
+                  <div class="zone-metric"><span class="val red">$4,160</span><span class="desc">per year in equivalent VA labor</span></div>
+                  <h4 style="margin-top:1rem;">What changes</h4>
+                  <p>Automated data capture pulls Land Insights data into your sheet without screenshots. Your wife gets her week back. You get organized market data faster.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Zone 6: SOP Documentation -->
+        <div class="zone-card" data-phase="1" onclick="toggleZone(this)">
+          <div class="zone-header">
+            <div class="zone-number">6</div>
+            <div class="zone-title-area">
+              <h3>SOP Documentation</h3>
+              <div class="zone-subtitle">Everything's in your head — that blocks hiring</div>
+            </div>
+            <div class="zone-phase-tag">Unlocks Growth</div>
+            <div class="zone-expand">&#9660;</div>
+          </div>
+          <div class="zone-body">
+            <div class="zone-content">
+              <div class="zone-row">
+                <div class="zone-col">
+                  <h4>What's happening now</h4>
+                  <p>You know you need to hire. You're planning SOPs in Notion. But Market Monday, list building, outreach prep — all of that process knowledge lives in your head. No one else can run it, which means no one else can help.</p>
+                  <div class="zone-quote">"I would like to get the automation of each role defined more... I've done it but I just haven't had time to interview and find the right people."</div>
+                </div>
+                <div class="zone-col">
+                  <h4>The cost</h4>
+                  <div class="zone-metric"><span class="val red">0</span><span class="desc">people who can run your ops besides you</span></div>
+                  <div class="zone-metric"><span class="val gold">$240-400</span><span class="desc">/month for a VA you can't hire yet</span></div>
+                  <h4 style="margin-top:1rem;">What changes</h4>
+                  <p>AI-assisted SOP generation watches you do a task once and produces step-by-step documentation with screenshots. Output goes to Notion, ready for VA handoff. You hire in weeks, not months.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ═══ PHASE 2 GROUP ═══ -->
+    <div class="phase-group fade-in" data-phase="2">
+      <div class="phase-group-header">
+        <div class="phase-dot"></div>
+        <h3>Phase 2 — Intelligence</h3>
+        <span class="phase-timeline">Weeks 3-6</span>
+      </div>
+      <div class="zone-grid-inner">
+
+        <!-- Zone 3: Text Response Triage -->
+        <div class="zone-card" data-phase="2" onclick="toggleZone(this)">
+          <div class="zone-header">
+            <div class="zone-number">3</div>
+            <div class="zone-title-area">
+              <h3>Text Response Triage</h3>
+              <div class="zone-subtitle">1-in-50 needle in the haystack</div>
+            </div>
+            <div class="zone-phase-tag">Biggest Time Save</div>
+            <div class="zone-expand">&#9660;</div>
+          </div>
+          <div class="zone-body">
+            <div class="zone-content">
+              <div class="zone-row">
+                <div class="zone-col">
+                  <h4>What's happening now</h4>
+                  <p>20,000 texts a month generate thousands of responses. You're personally triaging every one — first-come-first-served — even though 96% won't convert. You recently fired your texter to save costs, which means all of this is on you now.</p>
+                  <div class="zone-quote">"I used to have a texting guy and I'm doing it right now because we just switched... one in probably 50 gets under contract."</div>
+                </div>
+                <div class="zone-col">
+                  <h4>The cost</h4>
+                  <div class="zone-metric"><span class="val red">40-150</span><span class="desc">hours/month on manual triage</span></div>
+                  <div class="zone-metric"><span class="val red">2,000+</span><span class="desc">responses to filter monthly</span></div>
+                  <h4 style="margin-top:1rem;">What changes</h4>
+                  <p>AI-powered qualification asks initial screening questions automatically. Only responses with real seller intent get escalated to you. Your phone rings for deals, not dead ends.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Zone 4: Call Recording → CRM -->
+        <div class="zone-card" data-phase="2" onclick="toggleZone(this)">
+          <div class="zone-header">
+            <div class="zone-number">4</div>
+            <div class="zone-title-area">
+              <h3>Call Recording → CRM</h3>
+              <div class="zone-subtitle">The copy-paste loop</div>
+            </div>
+            <div class="zone-phase-tag">Eliminates Busywork</div>
+            <div class="zone-expand">&#9660;</div>
+          </div>
+          <div class="zone-body">
+            <div class="zone-content">
+              <div class="zone-row">
+                <div class="zone-col">
+                  <h4>What's happening now</h4>
+                  <p>Record a seller call. Manually upload it to ChatGPT. Run your analysis prompt. Copy-paste the response into Pebble. 5-10 minutes every single call, 10-20 calls a week. If you skip it, the data never enters your CRM.</p>
+                  <div class="zone-quote">"I record the seller calls and run them through a ChatGPT prompt... then I cut and paste the response into my CRM."</div>
+                </div>
+                <div class="zone-col">
+                  <h4>The cost</h4>
+                  <div class="zone-metric"><span class="val red">1-3</span><span class="desc">hours/week of mechanical work</span></div>
+                  <div class="zone-metric"><span class="val red">100%</span><span class="desc">manual — breaks when you skip it</span></div>
+                  <h4 style="margin-top:1rem;">What changes</h4>
+                  <p>Calls auto-transcribe, AI extracts property details + owner motivation + next steps, and the CRM record updates automatically. A follow-up task appears without you touching a thing.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ═══ PHASE 3 GROUP ═══ -->
+    <div class="phase-group fade-in" data-phase="3">
+      <div class="phase-group-header">
+        <div class="phase-dot"></div>
+        <h3>Phase 3 — Competitive Edge</h3>
+        <span class="phase-timeline">Weeks 6-10</span>
+      </div>
+      <div class="zone-grid-inner">
+
+        <!-- Zone 5: Pricing & Comp Analysis -->
+        <div class="zone-card" data-phase="3" onclick="toggleZone(this)">
+          <div class="zone-header">
+            <div class="zone-number">5</div>
+            <div class="zone-title-area">
+              <h3>Pricing & Comp Analysis</h3>
+              <div class="zone-subtitle">10-15 minutes per property, every time</div>
+            </div>
+            <div class="zone-phase-tag">Faster Decisions</div>
+            <div class="zone-expand">&#9660;</div>
+          </div>
+          <div class="zone-body">
+            <div class="zone-content">
+              <div class="zone-row">
+                <div class="zone-col">
+                  <h4>What's happening now</h4>
+                  <p>Your Upwork-built Google Sheet is solid — the decay curve model works. But feeding it is all manual. You pull comps from Land Insights or Redfin/Zillow, type them in one by one. And you're the only person who knows how to use it.</p>
+                  <div class="zone-quote">"I hired a guy that made me a sheet that uses AI. We pop in the comps... and it uses a decay curve and weights the zip codes."</div>
+                </div>
+                <div class="zone-col">
+                  <h4>The cost</h4>
+                  <div class="zone-metric"><span class="val gold">10-15</span><span class="desc">minutes per property, recurring</span></div>
+                  <div class="zone-metric"><span class="val gold">1</span><span class="desc">person can run it (you)</span></div>
+                  <h4 style="margin-top:1rem;">What changes</h4>
+                  <p>API connectors pull comp data directly into your sheet. Your model stays exactly as-is — we just automate the data entry. Faster comps, fewer errors, and anyone can run it.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Zone 7: Proactive Lead Alerts -->
+        <div class="zone-card" data-phase="3" onclick="toggleZone(this)">
+          <div class="zone-header">
+            <div class="zone-number">7</div>
+            <div class="zone-title-area">
+              <h3>Proactive Lead Alerts</h3>
+              <div class="zone-subtitle">Speed to lead — first there</div>
+            </div>
+            <div class="zone-phase-tag">Game Changer</div>
+            <div class="zone-expand">&#9660;</div>
+          </div>
+          <div class="zone-body">
+            <div class="zone-content">
+              <div class="zone-row">
+                <div class="zone-col">
+                  <h4>What's happening now</h4>
+                  <p>Right now it's reactive. You build lists on Mondays, work them through the week, and hope no one got there first. There's no automated monitoring of county records — tax delinquencies, ownership changes, new absentee owner filings — as they happen.</p>
+                  <div class="zone-quote">"Would love to get lead alerts as soon as you can. Speed to lead — first there."</div>
+                </div>
+                <div class="zone-col">
+                  <h4>The opportunity</h4>
+                  <div class="zone-metric"><span class="val green">6</span><span class="desc">states you're monitoring (MI, WI, MN, OK, VA, PA)</span></div>
+                  <div class="zone-metric"><span class="val green">$30-120K</span><span class="desc">annual revenue from first-contact advantage</span></div>
+                  <h4 style="margin-top:1rem;">What changes</h4>
+                  <p>Automated monitoring of public county records. When a new tax delinquent property, ownership change, or absentee owner matches your filters, you get an alert before anyone else does.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ═══ TIMELINE ═══ -->
+<section id="timeline">
+  <div class="section-label">Implementation Roadmap</div>
+  <h2>Three Phases. No Disruption.</h2>
+  <p class="section-desc">We build in waves so your business keeps running while systems come online. Each phase stands on its own — you see value before we move to the next.</p>
+
+  <div class="timeline fade-in">
+    <div class="timeline-item" data-phase="1">
+      <div class="timeline-dot"></div>
+      <h4>Phase 1 — Foundation (Weeks 1-3)</h4>
+      <div class="timeline-meta">Highest ROI, immediate impact. Stop the leaks and unlock delegation.</div>
+      <div class="timeline-zones">
+        <span class="tz">Zone 2: CRM Follow-Up</span>
+        <span class="tz">Zone 1: Market Data Capture</span>
+        <span class="tz">Zone 6: SOP Documentation</span>
+      </div>
+    </div>
+    <div class="timeline-item" data-phase="2">
+      <div class="timeline-dot"></div>
+      <h4>Phase 2 — Intelligence (Weeks 3-6)</h4>
+      <div class="timeline-meta">AI starts handling the noise so you focus on real opportunities.</div>
+      <div class="timeline-zones">
+        <span class="tz">Zone 4: Call Recording → CRM</span>
+        <span class="tz">Zone 3: SMS Response Triage</span>
+      </div>
+    </div>
+    <div class="timeline-item" data-phase="3">
+      <div class="timeline-dot"></div>
+      <h4>Phase 3 — Competitive Edge (Weeks 6-10)</h4>
+      <div class="timeline-meta">Move from reactive to proactive. Be first to every deal.</div>
+      <div class="timeline-zones">
+        <span class="tz">Zone 5: Pricing Automation</span>
+        <span class="tz">Zone 7: Proactive Lead Alerts</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ═══ ROI CALCULATOR ═══ -->
+<section id="roi">
+  <div class="roi-section fade-in">
+    <div class="section-label">ROI Calculator</div>
+    <h2>Run Your Own Numbers</h2>
+    <p class="section-desc">These are pre-loaded with your actuals from our deep dive. Adjust anything — the math updates in real time.</p>
+
+    <div class="roi-inputs">
+      <div class="roi-input-group">
+        <label>Average Profit Per Deal ($)</label>
+        <input type="number" id="profitPerDeal" value="30000" oninput="calcROI()">
+        <div class="hint">Your stated avg gross profit per closed deal</div>
+      </div>
+      <div class="roi-input-group">
+        <label>Deals Closed Per Year</label>
+        <input type="number" id="dealsPerYear" value="11" oninput="calcROI()">
+        <div class="hint">You're doing 8-14 — we used your midpoint</div>
+      </div>
+      <div class="roi-input-group">
+        <label>Hours/Week on Manual Work</label>
+        <input type="number" id="manualHours" value="15" oninput="calcROI()">
+        <div class="hint">Data entry, triage, copy-paste, follow-up tracking</div>
+      </div>
+      <div class="roi-input-group">
+        <label>Deals Lost to Missed Follow-Up (per year)</label>
+        <input type="number" id="missedDeals" value="1" oninput="calcROI()">
+        <div class="hint">Conservative: just 1 deal/year slipping through cracks</div>
+      </div>
+    </div>
+
+    <!-- LANE 1: Revenue Protected -->
+    <div class="roi-lanes">
+      <div class="roi-lane protect">
+        <div class="roi-lane-header">
+          <div class="roi-lane-title">Lane 1: Revenue Protected</div>
+          <div class="roi-lane-value" id="lane1Value">$30,000</div>
+        </div>
+        <div class="roi-lane-chain">
+          <div class="roi-chain-step"><span class="chain-val" id="lane1Missed">1</span> missed deal/yr</div>
+          <div class="roi-chain-arrow">→</div>
+          <div class="roi-chain-step">× <span class="chain-val" id="lane1Profit">$30K</span> per deal</div>
+          <div class="roi-chain-arrow">=</div>
+          <div class="roi-chain-step"><span class="chain-val" id="lane1Result">$30,000</span> saved</div>
+        </div>
+        <div class="roi-lane-desc">Deals you're currently losing because Pebble doesn't surface follow-ups and your day planner can't scale. A real CRM with automated task reminders stops the bleeding.</div>
+      </div>
+
+      <!-- LANE 2: Revenue Unlocked -->
+      <div class="roi-lane unlock">
+        <div class="roi-lane-header">
+          <div class="roi-lane-title">Lane 2: Revenue Unlocked</div>
+          <div class="roi-lane-value" id="lane2Value">$60,000</div>
+        </div>
+        <div class="roi-lane-chain">
+          <div class="roi-chain-step"><span class="chain-val" id="lane2Hours">12</span> hrs/wk recovered</div>
+          <div class="roi-chain-arrow">→</div>
+          <div class="roi-chain-step"><span class="chain-val" id="lane2AnnualHrs">624</span> hrs/yr on the phone</div>
+          <div class="roi-chain-arrow">→</div>
+          <div class="roi-chain-step">~<span class="chain-val" id="lane2Deals">2</span> extra deals</div>
+          <div class="roi-chain-arrow">=</div>
+          <div class="roi-chain-step"><span class="chain-val" id="lane2Result">$60,000</span></div>
+        </div>
+        <div class="roi-lane-desc">Time you're spending on screenshots, text triage, and copy-paste is time you're not closing. Every 8 hours/week back on the phone at your current close rate is roughly another deal per year.</div>
+      </div>
+
+      <!-- LANE 3: Competitive Edge -->
+      <div class="roi-lane edge">
+        <div class="roi-lane-header">
+          <div class="roi-lane-title">Lane 3: Competitive Edge</div>
+          <div class="roi-lane-value" id="lane3Value">$30,000</div>
+        </div>
+        <div class="roi-lane-chain">
+          <div class="roi-chain-step"><span class="chain-val">6</span> states monitored</div>
+          <div class="roi-chain-arrow">→</div>
+          <div class="roi-chain-step">First-to-contact alerts</div>
+          <div class="roi-chain-arrow">→</div>
+          <div class="roi-chain-step">~<span class="chain-val">1</span> extra deal/yr</div>
+          <div class="roi-chain-arrow">=</div>
+          <div class="roi-chain-step"><span class="chain-val" id="lane3Result">$30,000</span></div>
+        </div>
+        <div class="roi-lane-desc">Proactive county record monitoring across MI, WI, MN, OK, VA, PA. When a tax delinquent property or new absentee owner matches your filters, you hear about it before anyone else. Being first just once per year pays for the entire system.</div>
+      </div>
+    </div>
+
+    <!-- TOTAL -->
+    <div class="roi-total">
+      <div class="roi-total-label">Total Year 1 Impact — All Phases</div>
+      <div class="roi-total-value" id="roiTotal">$120,000</div>
+      <div class="roi-total-sub" id="roiTotalSub">across 4 additional deals + deal leakage prevention</div>
+      <div class="roi-total-multiplier" id="roiMultiplier">That's 4x your current deal volume protected and added</div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ═══ ARCHITECTURE ═══ -->
+<section id="architecture">
+  <div class="section-label">How It Works</div>
+  <h2>You See the Dashboard. We Run the Engine.</h2>
+  <p class="section-desc">Your day-to-day doesn't change — except everything's faster, nothing falls through the cracks, and the busy work disappears.</p>
+
+  <div class="arch-visual fade-in">
+    <div class="arch-layer jay">
+      <div class="layer-label">What you see</div>
+      <h3>Your Dashboard</h3>
+      <div class="arch-tags">
+        <span class="at">Lead pipeline</span>
+        <span class="at">Scored prospects</span>
+        <span class="at">Deal cards</span>
+        <span class="at">Task reminders</span>
+        <span class="at">Drip campaigns</span>
+        <span class="at">SLA alerts</span>
+      </div>
+    </div>
+    <div class="arch-connector">&#8595;</div>
+    <div class="arch-layer n8n">
+      <div class="layer-label">What we manage</div>
+      <h3>Automation Engine</h3>
+      <div class="arch-tags">
+        <span class="at">List processing</span>
+        <span class="at">SMS qualification</span>
+        <span class="at">Call transcription</span>
+        <span class="at">Follow-up monitoring</span>
+        <span class="at">County data scouts</span>
+        <span class="at">Error alerts</span>
+      </div>
+    </div>
+    <div class="arch-connector">&#8595;</div>
+    <div class="arch-layer apis">
+      <div class="layer-label">Connected services</div>
+      <h3>Your Existing Tools + New Connectors</h3>
+      <div class="arch-tags">
+        <span class="at">Smarter Contact</span>
+        <span class="at">Land Insights</span>
+        <span class="at">Redfin / Zillow</span>
+        <span class="at">County Records</span>
+        <span class="at">Call Transcription</span>
+        <span class="at">Skip Tracing</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="quote-block fade-in" style="margin-top: 3rem;">
+    "I can figure out deal viability within 10 minutes of a call."
+    <div class="attribution">— That's where your time should be. The rest is just plumbing.</div>
+  </div>
+</section>
+
+<!-- ═══ PARTNERSHIP ═══ -->
+<section id="partnership">
+  <div class="section-label">After the Build</div>
+  <h2>We Don't Hand You the Keys and Disappear</h2>
+  <p class="section-desc">The build creates the system. The monthly partnership makes it compound — smarter every month, zero downtime, continuous improvement.</p>
+
+  <div class="pillars-grid fade-in">
+    <div class="pillar">
+      <div class="pillar-icon">&#9881;</div>
+      <h4>Proactive System Operations</h4>
+      <ul class="pillar-items">
+        <li>24/7 monitoring of all workflows, API connections, and integrations across all 7 zones</li>
+        <li>Platform compatibility updates as Smarter Contact, Fireflies, GHL, and others change</li>
+        <li>Same-day issue resolution — problems fixed before they affect your pipeline</li>
+      </ul>
+    </div>
+    <div class="pillar">
+      <div class="pillar-icon">&#9889;</div>
+      <h4>Continuous AI Optimization</h4>
+      <ul class="pillar-items">
+        <li>SMS triage prompts refined monthly based on real conversion data</li>
+        <li>Lead scoring model recalibrated quarterly using actual close/no-close outcomes</li>
+        <li>Call intelligence extraction improved — better summaries, sharper action items</li>
+        <li>The system gets smarter every month, not just maintained</li>
+      </ul>
+    </div>
+    <div class="pillar">
+      <div class="pillar-icon">&#128218;</div>
+      <h4>Training & Enablement</h4>
+      <ul class="pillar-items">
+        <li>Custom how-to guides and video walkthroughs for every tool we implement</li>
+        <li>VA training documentation — everything a new hire needs on day one</li>
+        <li>Onboarding resources updated as workflows evolve or new features launch</li>
+        <li>You and your team are never locked out of understanding your own systems</li>
+      </ul>
+    </div>
+    <div class="pillar">
+      <div class="pillar-icon">&#128200;</div>
+      <h4>Monthly Performance Intelligence</h4>
+      <ul class="pillar-items">
+        <li>KPI dashboard: conversion rates by state, lead quality scores, pipeline velocity</li>
+        <li>Follow-up completion tracking — verified zero missed timeframes every month</li>
+        <li>Channel performance: which outreach methods are driving the best deals</li>
+        <li>Monthly report delivered with clear metrics and actionable recommendations</li>
+      </ul>
+    </div>
+    <div class="pillar">
+      <div class="pillar-icon">&#127942;</div>
+      <h4>Strategic Advisory & Growth</h4>
+      <ul class="pillar-items">
+        <li>Monthly 30-min strategy call: review metrics, set priorities, plan optimizations</li>
+        <li>New state/county deployment within existing integrations — included in retainer</li>
+        <li>Seasonal campaign adjustments and volume scaling as your deal flow grows</li>
+        <li>Dedicated channel with defined response hours for real-time questions</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- KPI TABLE -->
+  <div class="section-label" style="margin-top: 3rem;">Monthly Reporting</div>
+  <h2 style="margin-bottom: 0.5rem;">What Gets Measured Across All 7 Zones</h2>
+  <p class="section-desc">Every month you get a performance report — what's working, what's improving, and where the next opportunity is.</p>
+
+  <div class="kpi-table-wrap fade-in">
+    <table class="kpi-table">
+      <thead>
+        <tr>
+          <th>Zone</th>
+          <th>Key Performance Indicators</th>
+          <th>What This Tells You</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="zone-label">Zone 1 · Market Monday</td>
+          <td class="kpi-list">Data freshness score · Extraction accuracy · Time saved (half-day → 15 min) · States covered per run</td>
+          <td class="kpi-insight">Automated data extraction is accurate and complete across all states.</td>
+        </tr>
+        <tr>
+          <td class="zone-label">Zone 2 · CRM Follow-Up</td>
+          <td class="kpi-list">Follow-up completion rate · Missed follow-ups (target: 0) · Avg lead response time · Pipeline stage aging</td>
+          <td class="kpi-insight">Every warm lead gets touched on schedule. Zero deals fall through the cracks.</td>
+        </tr>
+        <tr>
+          <td class="zone-label">Zone 3 · SMS Triage</td>
+          <td class="kpi-list">AI qualification accuracy · Hot/warm/cold distribution · Response-to-call conversion · Triage time reduction</td>
+          <td class="kpi-insight">The AI is filtering correctly and improving month over month.</td>
+        </tr>
+        <tr>
+          <td class="zone-label">Zone 4 · Call Analysis</td>
+          <td class="kpi-list">Calls auto-processed/mo · CRM auto-entry success rate · Data points extracted/call · Follow-up tasks auto-created</td>
+          <td class="kpi-insight">100% of seller calls flow into CRM automatically. Nothing gets lost.</td>
+        </tr>
+        <tr>
+          <td class="zone-label">Zone 5 · Pricing Comps</td>
+          <td class="kpi-list">Comps auto-pulled/deal · Accuracy vs. manual · Time-to-offer speed · Offer-to-acceptance ratio</td>
+          <td class="kpi-insight">Faster, more accurate offers — with data to prove the speed advantage.</td>
+        </tr>
+        <tr>
+          <td class="zone-label">Zone 6 · SOPs</td>
+          <td class="kpi-list">SOP currency (last updated) · VA task completion rate · Processes documented · Delegation hours/mo</td>
+          <td class="kpi-insight">SOPs stay current as your business evolves. Delegation stays effective.</td>
+        </tr>
+        <tr>
+          <td class="zone-label">Zone 7 · Lead Alerts</td>
+          <td class="kpi-list">New alerts generated/mo · Alert-to-pursuit rate · Speed-to-contact (hours) · Deals sourced from alerts</td>
+          <td class="kpi-insight">The proactive pipeline is delivering motivated sellers first.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ═══ CTA ═══ -->
+<div class="cta-section fade-in">
+  <h2>Ready to Get Your Time Back?</h2>
+  <p>This roadmap was built from your deep dive — your numbers, your workflows, your pain points. The next step is picking which phase to start with and getting systems in place while you're already in transition mode.</p>
+  <a href="mailto:k.mortier@obsidianlogic.ai?subject=Land%20Buy%20Right%20-%20Let's%20Get%20Started&body=Hey%20Keith%2C%0A%0AI%20reviewed%20the%20automation%20roadmap.%20Let%27s%20talk%20about%20next%20steps.%0A%0A-Jay" class="cta-btn">Let's Talk Next Steps</a>
+  <div class="cta-note">No pressure. Just a conversation about what makes sense first.</div>
+</div>
+
+<footer>
+  Prepared by Obsidian Logic &middot; March 2026 &middot; Confidential
+</footer>
+
+</div><!-- end #main-content -->
+
+<script>
+// ═══ PASSWORD GATE ═══
+// SHA-256 hash of the password. Default: "landbuyright2026"
+// To change the password, generate a new SHA-256 hash and replace this value.
+// You can generate one at: https://emn178.github.io/online-tools/sha256.html
+const PASSWORD_HASH = 'a]PLACEHOLDER[';
+
+// We'll compute the hash on first load
+let correctHash = null;
+
+async function sha256(message) {
+  const msgBuffer = new TextEncoder().encode(message);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Pre-compute the correct hash
+(async () => {
+  // Hash of "landbuyright2026"
+  correctHash = await sha256('landbuyright2026');
+})();
+
+async function checkPassword() {
+  const input = document.getElementById('gate-password').value;
+  const inputHash = await sha256(input);
+
+  if (inputHash === correctHash) {
+    document.getElementById('gate-overlay').classList.add('hidden');
+    document.getElementById('main-content').classList.add('visible');
+    // Initialize the page
+    calcROI();
+    document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+    return false;
+  } else {
+    const box = document.querySelector('.gate-box');
+    box.classList.remove('shake');
+    void box.offsetWidth; // trigger reflow
+    box.classList.add('shake');
+    document.getElementById('gate-error').textContent = 'Incorrect password. Please try again.';
+    document.getElementById('gate-password').value = '';
+    document.getElementById('gate-password').focus();
+    return false;
+  }
+}
+
+// Allow Enter key
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('gate-password').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); checkPassword(); }
+  });
+});
+
+// ═══ MAIN PAGE SCRIPTS ═══
+function toggleZone(card) {
+  const wasOpen = card.classList.contains('open');
+  document.querySelectorAll('.zone-card').forEach(c => c.classList.remove('open'));
+  if (!wasOpen) card.classList.add('open');
+}
+
+function calcROI() {
+  const profit = parseFloat(document.getElementById('profitPerDeal').value) || 0;
+  const deals = parseFloat(document.getElementById('dealsPerYear').value) || 0;
+  const hours = parseFloat(document.getElementById('manualHours').value) || 0;
+  const missed = parseFloat(document.getElementById('missedDeals').value) || 0;
+  const fmt = n => '$' + n.toLocaleString();
+  const fmtK = n => n >= 1000 ? '$' + Math.round(n/1000) + 'K' : fmt(n);
+
+  // LANE 1: Revenue Protected
+  const lane1 = missed * profit;
+  document.getElementById('lane1Missed').textContent = missed;
+  document.getElementById('lane1Profit').textContent = fmtK(profit);
+  document.getElementById('lane1Result').textContent = fmt(lane1);
+  document.getElementById('lane1Value').textContent = fmt(lane1);
+
+  // LANE 2: Revenue Unlocked
+  const recoveredHrsWeek = Math.round(hours * 0.8);
+  const recoveredHrsYear = recoveredHrsWeek * 52;
+  const extraDeals = recoveredHrsWeek > 0 ? Math.max(1, Math.round(recoveredHrsWeek / 8)) : 0;
+  const lane2 = extraDeals * profit;
+  document.getElementById('lane2Hours').textContent = recoveredHrsWeek;
+  document.getElementById('lane2AnnualHrs').textContent = recoveredHrsYear.toLocaleString();
+  document.getElementById('lane2Deals').textContent = extraDeals;
+  document.getElementById('lane2Result').textContent = fmt(lane2);
+  document.getElementById('lane2Value').textContent = fmt(lane2);
+
+  // LANE 3: Competitive Edge
+  const lane3 = profit;
+  document.getElementById('lane3Result').textContent = fmt(lane3);
+  document.getElementById('lane3Value').textContent = fmt(lane3);
+
+  // TOTAL
+  const total = lane1 + lane2 + lane3;
+  const totalDeals = missed + extraDeals + 1;
+  document.getElementById('roiTotal').textContent = fmt(total);
+  document.getElementById('roiTotalSub').textContent =
+    'across ' + totalDeals + ' additional/protected deals per year';
+
+  const pctIncrease = deals > 0 ? Math.round((totalDeals / deals) * 100) : 0;
+  if (total > 0) {
+    document.getElementById('roiMultiplier').textContent =
+      recoveredHrsYear > 0
+        ? recoveredHrsYear.toLocaleString() + ' hours saved → ' + totalDeals + ' more deals (' + pctIncrease + '% increase over your current ' + deals + '/yr) → ' + fmt(total) + ' Year 1 impact'
+        : totalDeals + ' more deals (' + pctIncrease + '% increase over your current ' + deals + '/yr) → ' + fmt(total) + ' Year 1 impact';
+  }
+}
+
+// Intersection Observer for fade-in
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.15 });
+</script>
+</body>
+</html>
